@@ -1,16 +1,22 @@
+import os
 import json
 import urllib.request
-import os
 
-def send_slack_alert(message):
+def send_slack_notification(message):
+    """
+    Dispatches an HTTP POST payload to the configured Slack incoming webhook integration.
+    """
+    # Extract webhook target string from runtime global ecosystem parameters
     slack_url = os.environ.get('SLACK_WEBHOOK_URL')
     if not slack_url:
-        print("Slack Webhook URL not configured in environment variables.")
+        print("Configuration Error: SLACK_WEBHOOK_URL runtime variable is undefined.")
         return
 
+    # Structure data transfer block using native string formatting mapping
     payload = {"text": message}
     data = json.dumps(payload).encode('utf-8')
     
+    # Establish strict content-type headers for endpoint serialization validation
     req = urllib.request.Request(
         slack_url, 
         data=data, 
@@ -18,7 +24,9 @@ def send_slack_alert(message):
     )
     
     try:
+        # Open network pipe to deliver telemetry payload directly to Slack
         with urllib.request.urlopen(req) as response:
-            return response.read()
+            res_body = response.read().decode('utf-8')
+            print(f"Webhook transaction succeeded. Endpoint response: {res_body}")
     except Exception as e:
-        print(f"Failed to send Slack notification: {e}")
+        print(f"Network transport level execution aborted: {str(e)}")
